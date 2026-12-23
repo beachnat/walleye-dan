@@ -5,7 +5,7 @@ import { assignGuides } from "./rules";
 import { seedData } from "./seed";
 import type { Blockout, Booking, Data, Guide, Half, House } from "./types";
 
-const KEY = "walleyedan-prototype-v2";
+const KEY = "walleyedan-prototype-v3";
 
 interface Store {
   data: Data;

@@ -38,15 +38,19 @@ export function seedData(): Data {
     ],
     bookings: [
       // Summer sample day. Only requested bookings have a guide until the rules run.
-      bk({ customerName: "Harlan Voss", hours: 3, start: "08:00", adults: 2, lake: "Gull", requestedGuideId: "dan", guideId: "dan", stayingAt: "Resort on Gull", guideTold: true }),
-      bk({ customerName: "Priya Lindqvist", adults: 2, lake: "Gull" }),
+      bk({ customerName: "Harlan Voss", phone: "218-555-0142", email: "harlan@example.com", hours: 3, start: "08:00", adults: 2, lake: "Gull", requestedGuideId: "dan", guideId: "dan", stayingAt: "Resort on Gull", guideTold: true }),
+      bk({ customerName: "Priya Lindqvist", phone: "612-555-0177", adults: 2, lake: "Gull", referral: "Friend" }),
       bk({ customerName: "Marcus Oyelaran", hours: 3, start: "08:00", adults: 3, children: 2, childAges: "9, 12", fishing: 3, lake: "North Long", source: "online" }),
       bk({ customerName: "Tessa Brandvold", adults: 3, lake: "Pelican", requestedGuideId: "dustin", guideId: "dustin" }),
       bk({ customerName: "Owen Achterberg", hours: 3, adults: 4, lake: "Gull", source: "online" }),
-      bk({ customerName: "Ray Sundquist", start: "13:00", adults: 4, lake: "Gull", groupId: "grp-sundquist", notes: "8 people, 2 boats" }),
-      bk({ customerName: "Ray Sundquist", start: "13:00", adults: 4, lake: "Gull", groupId: "grp-sundquist", notes: "8 people, 2 boats" }),
+      bk({ customerName: "Ray Sundquist", phone: "952-555-0118", start: "13:00", adults: 4, lake: "Gull", groupId: "grp-sundquist", notes: "8 people, 2 boats" }),
+      bk({ customerName: "Ray Sundquist", phone: "952-555-0118", start: "13:00", adults: 4, lake: "Gull", groupId: "grp-sundquist", notes: "8 people, 2 boats" }),
       bk({ customerName: "Joan Peltier", start: "15:00", hours: 3, adults: 5, lake: "Gull", requestedGuideId: "dan", guideId: "dan", pontoon: true }),
       bk({ customerName: "Felix Nakamura", start: "14:00", hours: 3, adults: 2, status: "hold", notes: "Maybe 4 hours, calling back" }),
+      // Earlier trips, so repeat customers show a history.
+      bk({ date: "2026-07-14", customerName: "Harlan Voss", phone: "218-555-0142", hours: 4, adults: 2, lake: "Gull", requestedGuideId: "dan", guideId: "dan", guideTold: true, paid: true }),
+      bk({ date: "2026-08-22", customerName: "Harlan Voss", phone: "218-555-0142", hours: 3, adults: 3, lake: "Pelican", requestedGuideId: "dan", guideId: "dan", guideTold: true, paid: true }),
+      bk({ season: "winter", date: "2026-01-24", start: "08:00", hours: 6, customerName: "Ray Sundquist", phone: "952-555-0118", adults: 4, houseId: "our-castle", lake: "Gull", paid: true }),
       // Day before, with Chuck off.
       bk({ date: "2027-06-28", customerName: "Greta Holmberg", hours: 3, adults: 2, lake: "Whitefish Chain" }),
       bk({ date: "2027-06-28", customerName: "Dale Whitcomb", adults: 4, lake: "Gull", source: "online" }),

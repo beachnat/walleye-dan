@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { customersFrom } from "@/lib/customers";
 import { guideBusy, halfOf, houseBusy } from "@/lib/rules";
 import { useStore } from "@/lib/store";
 import type { Booking } from "@/lib/types";
@@ -17,6 +18,19 @@ export function BookingDialog({ initial, isNew, onClose }: { initial: Booking; i
   const set = <K extends keyof Booking>(key: K, value: Booking[K]) => setB((prev) => ({ ...prev, [key]: value }));
   const summer = b.season === "summer";
   const guides = data.guides.filter((g) => g.active);
+  const customers = customersFrom(data.bookings);
+
+  /** Typing or picking a returning customer's name fills in what is on file, without overwriting anything typed. */
+  function setName(name: string) {
+    const known = customers.find((c) => c.name.toLowerCase() === name.trim().toLowerCase());
+    setB((prev) => ({
+      ...prev,
+      customerName: name,
+      phone: prev.phone || known?.phone || "",
+      email: prev.email || known?.email || "",
+      stayingAt: prev.stayingAt || known?.stayingAt || "",
+    }));
+  }
 
   function save() {
     const half = halfOf(b.start);
@@ -78,7 +92,9 @@ export function BookingDialog({ initial, isNew, onClose }: { initial: Booking; i
             </select>
           </label>
 
-          <label className={`${label} col-span-2`}>Name<input className={field} value={b.customerName} onChange={(e) => set("customerName", e.target.value)} /></label>
+          <label className={`${label} col-span-2`}>Name<input className={field} list="known-customers" autoComplete="off" value={b.customerName} onChange={(e) => setName(e.target.value)} />
+            <datalist id="known-customers">{customers.map((c) => <option key={c.key} value={c.name} />)}</datalist>
+          </label>
           <label className={label}>Cell phone<input className={field} value={b.phone} onChange={(e) => set("phone", e.target.value)} /></label>
           <label className={label}>Email<input className={field} value={b.email} onChange={(e) => set("email", e.target.value)} /></label>
 
