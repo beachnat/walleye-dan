@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { assignGuides, guideSchedule, halfOf, openPlaces, weekOf } from "./rules.ts";
 import { customersFrom } from "./customers.ts";
+import { boatsNeeded, quoteSummer, splitParty } from "./pricing.ts";
 import type { Booking, Guide } from "./types.ts";
 
 const guides: Guide[] = ["dan", "dustin", "matt"].map((id) => ({ id, name: id, active: true }));
@@ -99,4 +100,12 @@ test("customer list merges repeat bookings by phone and counts a multi-boat part
   assert.equal(list[0].trips.length, 2);
   assert.equal(list[0].email, "ann@example.com");
   assert.equal(list[1].trips.length, 1);
+});
+
+test("summer quote: base rate covers three, extra guests pay by the hour, big parties split across boats", () => {
+  assert.equal(quoteSummer(4, 2, 0), 450);
+  assert.equal(quoteSummer(4, 4, 0), 450 + 25 * 4);
+  assert.equal(boatsNeeded(8), 2);
+  assert.equal(quoteSummer(4, 8, 0), 2 * (450 + 25 * 4));
+  assert.deepEqual(splitParty(4, 1, 2), [{ adults: 2, children: 0 }, { adults: 2, children: 1 }]);
 });
