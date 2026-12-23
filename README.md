@@ -20,6 +20,7 @@ npm test         # guide assignment rules
 - Mark a guide off, or a house closed, for a half day.
 - "Run rules for this week": unrequested trips are sorted largest party first within each half day and matched to free guides in rank order. Requested and hand-placed trips stay put.
 - Week review: lock the week and run the rules (stands in for Sunday noon), review, then send (stands in for 2 pm). Shows what each guide would be sent, their own trips only.
+- Customers page: a searchable list built from the bookings, with each customer's trip history. Typing a returning customer's name in a new booking fills in their phone and email.
 - Guides & houses page: reorder the ranking, add or remove guides, edit houses and their lake and location.
 
 ## What it does not do yet

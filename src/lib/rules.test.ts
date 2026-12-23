@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { assignGuides, guideSchedule, halfOf, openPlaces, weekOf } from "./rules.ts";
+import { customersFrom } from "./customers.ts";
 import type { Booking, Guide } from "./types.ts";
 
 const guides: Guide[] = ["dan", "dustin", "matt"].map((id) => ({ id, name: id, active: true }));
@@ -85,4 +86,17 @@ test("a guide's schedule holds only their own confirmed trips, in order", () => 
   const other = bk({ guideId: "matt" });
   const out = guideSchedule([late, early, hold, other], "dan", ["2027-06-29", "2027-06-30"]);
   assert.deepEqual(out.map((b) => b.id), [early.id, late.id]);
+});
+
+test("customer list merges repeat bookings by phone and counts a multi-boat party once", () => {
+  const list = customersFrom([
+    bk({ customerName: "Ann Lee", phone: "218-555-0101", date: "2027-06-01" }),
+    bk({ customerName: "Ann Lee", phone: "(218) 555-0101", date: "2027-06-20", email: "ann@example.com" }),
+    bk({ customerName: "Bo Ray", groupId: "g1" }),
+    bk({ customerName: "Bo Ray", groupId: "g1" }),
+  ]);
+  assert.equal(list.length, 2);
+  assert.equal(list[0].trips.length, 2);
+  assert.equal(list[0].email, "ann@example.com");
+  assert.equal(list[1].trips.length, 1);
 });

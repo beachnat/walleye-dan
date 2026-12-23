@@ -58,6 +58,7 @@ export function AdminDay() {
           <button type="button" className={btn} onClick={() => setDate(new Date().toLocaleDateString("en-CA"))}>Today</button>
           <button type="button" className={btn} onClick={() => setDate(summer ? SAMPLE_WINTER_DAY : SAMPLE_SUMMER_DAY)}>{summer ? "Sample winter day" : "Sample summer day"}</button>
           <Link href={`/admin/week?date=${date}`} className={btn}>Week review</Link>
+          <Link href="/admin/customers" className={btn}>Customers</Link>
           <Link href="/admin/settings" className={btn}>Guides &amp; houses</Link>
           <button type="button" className="rounded bg-rule-blue px-3 py-1.5 text-sm font-semibold text-white" onClick={() => setEditing({ booking: blank(date, "AM", null), isNew: true })}>New booking</button>
         </div>
