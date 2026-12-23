@@ -67,7 +67,14 @@ export interface Booking {
   paid: boolean;
 }
 
+/** Where a Monday-to-Sunday week stands in the Sunday routine. Keyed by its Monday. */
+export interface WeekState {
+  lockedAt: number | null;
+  sentAt: number | null;
+}
+
 export interface Data {
+  weeks: Record<string, WeekState>;
   guides: Guide[];
   houses: House[];
   lakes: string[];

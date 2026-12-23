@@ -96,3 +96,14 @@ export function guideBusy(bookings: Booking[], guideId: string, date: string, ha
 export function houseBusy(bookings: Booking[], houseId: string, date: string, half: Half, exceptId?: string): boolean {
   return bookings.some((b) => live(b) && b.id !== exceptId && b.houseId === houseId && b.date === date && halfOf(b.start) === half);
 }
+
+/** A guide's own trips for the given dates, in order. Holds and cancelled trips are left out. */
+export function guideSchedule(bookings: Booking[], guideId: string, dates: string[]): Booking[] {
+  return bookings
+    .filter((b) => b.guideId === guideId && b.status === "confirmed" && dates.includes(b.date))
+    .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+}
+
+export function fmtDay(date: string): string {
+  return new Date(date + "T00:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+}

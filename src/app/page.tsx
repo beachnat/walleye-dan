@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import { AdminDay } from "@/components/AdminDay";
 
-export default function Home() {
-  redirect("/admin");
+export default function Page() {
+  return <AdminDay />;
 }

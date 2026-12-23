@@ -5,7 +5,7 @@ import { assignGuides } from "./rules";
 import { seedData } from "./seed";
 import type { Blockout, Booking, Data, Guide, Half, House } from "./types";
 
-const KEY = "walleyedan-prototype-v1";
+const KEY = "walleyedan-prototype-v2";
 
 interface Store {
   data: Data;
@@ -14,6 +14,11 @@ interface Store {
   removeBooking: (id: string) => void;
   toggleBlockout: (kind: Blockout["kind"], resourceId: string, date: string, half: Half) => void;
   runRules: (dates: string[]) => number;
+  /** Stands in for Sunday noon: lock the week and run the rules. */
+  lockWeek: (dates: string[]) => void;
+  /** Stands in for Sunday 2 pm: send each guide their trips. */
+  sendWeek: (dates: string[]) => void;
+  reopenWeek: (dates: string[]) => void;
   setGuides: (guides: Guide[]) => void;
   setHouses: (houses: House[]) => void;
   setLakes: (lakes: string[]) => void;
@@ -77,6 +82,24 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         update((d) => ({ ...d, bookings: next }));
         return changed;
       },
+      lockWeek: (dates) =>
+        update((d) => ({
+          ...d,
+          bookings: assignGuides(d.bookings, d.guides, d.blockouts, dates),
+          weeks: { ...d.weeks, [dates[0]]: { lockedAt: Date.now(), sentAt: null } },
+        })),
+      sendWeek: (dates) =>
+        update((d) => ({
+          ...d,
+          bookings: d.bookings.map((b) => (dates.includes(b.date) && b.guideId && b.status === "confirmed" ? { ...b, guideTold: true } : b)),
+          weeks: { ...d.weeks, [dates[0]]: { lockedAt: d.weeks[dates[0]]?.lockedAt ?? Date.now(), sentAt: Date.now() } },
+        })),
+      reopenWeek: (dates) =>
+        update((d) => {
+          const weeks = { ...d.weeks };
+          delete weeks[dates[0]];
+          return { ...d, weeks };
+        }),
       setGuides: (guides) => update((d) => ({ ...d, guides })),
       setHouses: (houses) => update((d) => ({ ...d, houses })),
       setLakes: (lakes) => update((d) => ({ ...d, lakes })),

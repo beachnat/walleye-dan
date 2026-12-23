@@ -19,12 +19,13 @@ npm test         # guide assignment rules
 - Multi-boat parties: set Boats on a new booking to create linked trips.
 - Mark a guide off, or a house closed, for a half day.
 - "Run rules for this week": unrequested trips are sorted largest party first within each half day and matched to free guides in rank order. Requested and hand-placed trips stay put.
+- Week review: lock the week and run the rules (stands in for Sunday noon), review, then send (stands in for 2 pm). Shows what each guide would be sent, their own trips only.
 - Guides & houses page: reorder the ranking, add or remove guides, edit houses and their lake and location.
 
 ## What it does not do yet
 
 - Data is sample data saved in the browser (`src/lib/store.tsx`). There is no sign-in and no shared online calendar yet.
-- No customer booking page, no notifications, no Sunday noon lock and 2 pm send.
+- No customer booking page and no real notifications. The Sunday lock and send are buttons, not timed.
 - Seasons are a placeholder (December to March is ice).
 
 `supabase/migrations/0001_init.sql` is a first draft of the real database schema.
