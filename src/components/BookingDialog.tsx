@@ -130,7 +130,7 @@ export function BookingDialog({ initial, isNew, onClose }: { initial: Booking; i
 
           <label className={`${label} col-span-2`}>Fishing for<input className={field} value={b.species} onChange={(e) => set("species", e.target.value)} /></label>
           <label className={`${label} col-span-2`}>Heard about us<input className={field} value={b.referral} onChange={(e) => set("referral", e.target.value)} /></label>
-          <label className={`${label} col-span-4`}>Notes<textarea rows={2} className={field} value={b.notes} onChange={(e) => set("notes", e.target.value)} /></label>
+          <label className={`${label} col-span-2 sm:col-span-4`}>Notes<textarea rows={2} className={field} value={b.notes} onChange={(e) => set("notes", e.target.value)} /></label>
         </div>
 
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
