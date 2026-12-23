@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assignGuides, halfOf, openPlaces, weekOf } from "./rules.ts";
+import { assignGuides, guideSchedule, halfOf, openPlaces, weekOf } from "./rules.ts";
 import type { Booking, Guide } from "./types.ts";
 
 const guides: Guide[] = ["dan", "dustin", "matt"].map((id) => ({ id, name: id, active: true }));
@@ -76,4 +76,13 @@ test("helpers", () => {
   assert.equal(halfOf("07:30"), "AM");
   assert.equal(halfOf("13:00"), "PM");
   assert.deepEqual(weekOf("2027-06-30"), ["2027-06-28", "2027-06-29", "2027-06-30", "2027-07-01", "2027-07-02", "2027-07-03", "2027-07-04"]);
+});
+
+test("a guide's schedule holds only their own confirmed trips, in order", () => {
+  const late = bk({ guideId: "dan", start: "13:00" });
+  const early = bk({ guideId: "dan" });
+  const hold = bk({ guideId: "dan", date: "2027-06-30", status: "hold" });
+  const other = bk({ guideId: "matt" });
+  const out = guideSchedule([late, early, hold, other], "dan", ["2027-06-29", "2027-06-30"]);
+  assert.deepEqual(out.map((b) => b.id), [early.id, late.id]);
 });
