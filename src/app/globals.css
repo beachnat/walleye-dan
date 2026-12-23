@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-paper: #f8f3e4;
+  --color-sheet: #fffdf6;
+  --color-ink: #1f2a37;
+  --color-pencil: #5b6470;
+  --color-rule-red: #c2413a;
+  --color-rule-blue: #2c4a7c;
+  --color-lake: #dbe7f3;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* Faint ledger rules, like the paper book. */
+.ledger {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 27px, rgb(44 74 124 / 0.1) 27px 28px);
+}
+
+.blocked {
+  background-image: repeating-linear-gradient(135deg, rgb(31 42 55 / 0.07) 0 8px, transparent 8px 16px);
+}
+
+input, select, textarea {
+  background: white;
+}
