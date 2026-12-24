@@ -75,8 +75,8 @@ export function AdminDay() {
           <button
             type="button"
             className="rounded bg-ink px-3 py-1.5 font-semibold text-white"
-            onClick={() => {
-              const changed = runRules(week);
+            onClick={async () => {
+              const changed = await runRules(week);
               setMessage(changed ? `Rules ran for the week: ${changed} ${changed === 1 ? "trip" : "trips"} assigned or moved.` : "Rules ran for the week: nothing needed to change.");
             }}
           >

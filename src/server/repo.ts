@@ -12,7 +12,7 @@ export interface Db {
 }
 
 /** The business runs on Minnesota time whatever the server's clock says. */
-const TZ = "America/Chicago";
+export const TZ = "America/Chicago";
 
 export class BookingConflict extends Error {
   readonly what: "guide" | "house";
@@ -22,7 +22,7 @@ export class BookingConflict extends Error {
   }
 }
 
-async function withTx<T>(db: Db, fn: () => Promise<T>): Promise<T> {
+export async function withTx<T>(db: Db, fn: () => Promise<T>): Promise<T> {
   await db.query("begin");
   try {
     const out = await fn();
@@ -62,7 +62,7 @@ export interface NewBooking {
 }
 
 /** Same phone number means same customer; with no phone, an exact name match does. */
-async function upsertCustomer(db: Db, c: NewBooking["customer"]): Promise<string> {
+export async function upsertCustomer(db: Db, c: NewBooking["customer"]): Promise<string> {
   const digits = (c.phone ?? "").replace(/\D/g, "");
   const found = digits
     ? await db.query<{ id: string }>("select id from customers where phone_digits = $1", [digits])

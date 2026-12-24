@@ -68,7 +68,7 @@ function WeekReview() {
           {!locked && <button type="button" className={primary} onClick={() => lockWeek(week)}>Lock week and run rules</button>}
           {locked && !sent && (
             <>
-              <button type="button" className={btn} onClick={() => { const n = runRules(week); setNote(n ? `Rerun moved ${n}.` : "Rerun changed nothing."); }}>Rerun rules</button>
+              <button type="button" className={btn} onClick={async () => { const n = await runRules(week); setNote(n ? `Rerun moved ${n}.` : "Rerun changed nothing."); }}>Rerun rules</button>
               <button type="button" className={primary} onClick={() => sendWeek(week)}>Send schedules to guides</button>
             </>
           )}

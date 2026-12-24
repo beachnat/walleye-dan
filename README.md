@@ -32,3 +32,20 @@ npm test         # guide assignment rules
 
 `supabase/migrations/0001_init.sql` is a first draft of the real database schema.
 Guide names, rank order and house names come from the scheduling book; customers in the sample data are invented.
+
+## Database mode (branch `real-db`)
+
+```
+NEXT_PUBLIC_DATA_SOURCE=database npm run dev
+```
+
+runs the same screens against a database through `/api/state` and `/api/rpc`. With no `DATABASE_URL` it starts a
+throwaway Postgres in memory with the sample data, so two browsers see the same schedule. With `DATABASE_URL` set it
+uses that Postgres (apply `supabase/migrations` first). See `.env.example`.
+
+- `src/server/repo.ts`: bookings, rules run, Sunday lock and send
+- `src/server/state.ts`: what the admin screens read and write
+- `npm test` runs the rules, the schema and the database layer against an in-memory Postgres
+
+Not done yet: sign-in. Until it exists the admin API refuses a real database unless `ALLOW_OPEN_ADMIN=1`, and the
+customer booking page still uses the admin endpoint.

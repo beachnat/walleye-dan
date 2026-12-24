@@ -77,3 +77,36 @@ test("times are stored in Minnesota time", async () => {
   const r = await db.query<{ t: string }>("select to_char(min(lower(during)) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as t from bookings where (lower(during) at time zone 'America/Chicago')::date = '2027-06-29'");
   assert.equal(r.rows[0].t, "2027-06-29 13:00"); // 8:00 am Central daylight time
 });
+
+test("sample data loads into the database and reads back in the shape the screens use", async () => {
+  const fresh = new PGlite({ extensions: { btree_gist } });
+  await fresh.exec("create role authenticated; create role anon;");
+  for (const f of ["0001_init.sql", "0002_access.sql"]) await fresh.exec(readFileSync(new URL(`../../supabase/migrations/${f}`, import.meta.url), "utf8"));
+  const { seedDatabase } = await import("./seed.ts");
+  const { loadState, saveBookings, setGuides } = await import("./state.ts");
+  await seedDatabase(fresh);
+  let state = await loadState(fresh);
+  assert.deepEqual(state.guides.map((x) => x.name), ["Dan", "Dustin", "Matt", "Alex", "Chuck", "Bruce"]);
+  assert.equal(state.bookings.length, 19);
+  const harlan = state.bookings.find((b) => b.customerName === "Harlan Voss" && b.date === "2027-06-29")!;
+  assert.equal(harlan.start, "08:00");
+  assert.equal(harlan.hours, 3);
+  assert.equal(harlan.requestedGuideId, state.guides[0].id);
+
+  // Editing a trip updates it in place; moving it onto a busy guide is refused.
+  await saveBookings(fresh, [{ ...harlan, hours: 4, lake: "Pelican" }]);
+  state = await loadState(fresh);
+  const edited = state.bookings.find((b) => b.id === harlan.id)!;
+  assert.equal(edited.hours, 4);
+  assert.equal(edited.lake, "Pelican");
+  assert.equal(state.bookings.length, 19);
+  const other = state.bookings.find((b) => b.date === "2027-06-29" && b.start === "07:30" && !b.guideId)!;
+  await assert.rejects(saveBookings(fresh, [{ ...other, guideId: harlan.guideId, manual: true }]), BookingConflict);
+
+  // Reordering keeps ranks unique; removing a guide with trips makes them inactive instead.
+  const [dan, dustin, ...rest] = state.guides;
+  await setGuides(fresh, [dan, ...rest, { id: "guide-new", name: "Ben", active: true }]);
+  state = await loadState(fresh);
+  assert.deepEqual(state.guides.map((x) => `${x.name}${x.active ? "" : " (off)"}`), ["Dan", "Matt", "Alex", "Chuck", "Bruce", "Ben", "Dustin (off)"]);
+  assert.ok(dustin);
+});
