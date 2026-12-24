@@ -96,7 +96,9 @@ export function AdminDay() {
       </div>
 
       <p className="mt-3 text-xs text-pencil">
-        Drag a trip to another column to move it. R means the customer requested that guide; the circled number is party size.
+        <span className="hidden md:inline">Drag a trip to another column to move it. </span>
+        <span className="md:hidden">Tap a trip to change it or move it to another guide. </span>
+        R means the customer requested that guide; the circled number is party size.
         Prototype: data is saved in this browser only.
       </p>
 
