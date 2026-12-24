@@ -50,8 +50,52 @@ export function DayGrid({ date, season, onOpen, onNew, onMessage }: {
     }
   }
 
+  const boatsOf = (b: Booking) => (b.groupId ? data.bookings.filter((x) => x.groupId === b.groupId && x.status !== "cancelled").length : 1);
+
   return (
-    <div className="overflow-x-auto rounded-lg border border-ink/20 bg-sheet shadow-sm">
+    <>
+      {/* Phones: the day as a list, morning then afternoon, one row per guide or house. */}
+      <div className="space-y-4 md:hidden">
+        {HALVES.map(({ half, label }) => (
+          <section key={half} className="overflow-hidden rounded-lg border border-ink/20 bg-sheet shadow-sm">
+            <h2 className="flex items-center justify-between border-b-2 border-rule-red px-3 py-2">
+              <span className="font-serif text-lg font-semibold">{label}</span>
+              <button type="button" className="text-sm text-rule-blue underline" onClick={() => onNew(half, null)}>+ Add</button>
+            </h2>
+            <ul className="divide-y divide-ink/10">
+              {columns.map((c) => {
+                const blocked = c.id !== null && isBlocked(data.blockouts, kind, c.id, date, half);
+                const cards = day.filter((b) => columnOf(b) === c.id && halfOf(b.start) === half);
+                if (c.id === null && cards.length === 0) return null;
+                return (
+                  <li key={c.id ?? "none"} className={`flex gap-3 p-2 ${blocked ? "blocked" : ""} ${c.id ? "" : "bg-paper"}`}>
+                    <div className="w-20 shrink-0 pt-1">
+                      <div className="font-serif leading-tight font-semibold">{c.title}</div>
+                      <div className="text-[11px] text-pencil">{c.id ? c.sub.split(" · ")[0] : "Needs a guide"}</div>
+                    </div>
+                    <div className="flex min-w-0 flex-1 flex-col gap-2">
+                      {cards.map((b) => (
+                        <BookingCard key={b.id} booking={b} boats={boatsOf(b)} guideName={summer ? undefined : data.guides.find((g) => g.id === b.guideId)?.name} onOpen={() => onOpen(b)} />
+                      ))}
+                      {cards.length === 0 && (
+                        <div className="flex items-center justify-between py-1 text-sm text-pencil">
+                          <span>{blocked ? (summer ? "Off" : "Closed") : "Open"}</span>
+                          <span className="flex gap-3">
+                            {!blocked && <button type="button" className="text-rule-blue underline" onClick={() => onNew(half, c.id)}>Add</button>}
+                            <button type="button" className="underline" onClick={() => toggleBlockout(kind, c.id!, date, half)}>{blocked ? "Mark available" : summer ? "Mark off" : "Close"}</button>
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>
+
+    <div className="hidden overflow-x-auto rounded-lg border border-ink/20 bg-sheet shadow-sm md:block">
       <div className="grid min-w-max" style={{ gridTemplateColumns: `6.5rem repeat(${columns.length}, minmax(11.5rem, 1fr))` }}>
         <div className="border-b-2 border-rule-red" />
         {columns.map((c) => (
@@ -102,5 +146,6 @@ export function DayGrid({ date, season, onOpen, onNew, onMessage }: {
         ))}
       </div>
     </div>
+    </>
   );
 }
