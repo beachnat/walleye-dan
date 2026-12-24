@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test src/lib/rules.test.ts supabase/schema.test.ts"
+    "test": "node --test src/lib/rules.test.ts supabase/schema.test.ts src/server/repo.test.ts"
   },
   "dependencies": {
     "next": "16.5.3",

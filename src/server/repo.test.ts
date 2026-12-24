@@ -1,0 +1,79 @@
+import { test, before } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
+import { BookingConflict, createBooking, lockWeek, openPlaces, runRules, sendWeek, type NewBooking } from "./repo.ts";
+
+const db = new PGlite({ extensions: { btree_gist } });
+const g: Record<string, string> = {};
+const guideOf = async (id: string) => (await db.query<{ name: string | null }>("select (select name from guides where id = b.guide_id) as name from bookings b where b.id = $1", [id])).rows[0].name;
+
+const base = (over: Partial<NewBooking>): NewBooking => ({
+  season: "summer", date: "2027-06-29", start: "08:00", hours: 3, source: "online", adults: 2,
+  customer: { name: "Test Person", phone: "218-555-0100" }, ...over,
+});
+
+before(async () => {
+  await db.exec("create role authenticated; create role anon;");
+  for (const f of ["0001_init.sql", "0002_access.sql"]) {
+    await db.exec(readFileSync(new URL(`../../supabase/migrations/${f}`, import.meta.url), "utf8"));
+  }
+  for (const [i, name] of ["Dan", "Dustin", "Matt"].entries()) {
+    g[name] = (await db.query<{ id: string }>("insert into guides (name, rank) values ($1, $2) returning id", [name, i + 1])).rows[0].id;
+  }
+});
+
+test("a later, bigger party gets the higher-ranked guide when the week locks", async () => {
+  const [two] = await createBooking(db, base({ adults: 2, customer: { name: "Two", phone: "218-555-0001" } }));
+  const [four] = await createBooking(db, base({ adults: 4, customer: { name: "Four", phone: "218-555-0002" } }));
+  assert.equal(await guideOf(two), null, "no guide is assigned at booking");
+  await lockWeek(db, "2027-06-29");
+  assert.equal(await guideOf(four), "Dan");
+  assert.equal(await guideOf(two), "Dustin");
+});
+
+test("a rerun leaves a requested guide and a hand-placed trip alone, and can swap the rest", async () => {
+  const [req] = await createBooking(db, base({ date: "2027-06-30", adults: 1, requestedGuideId: g.Dan, customer: { name: "Req", phone: "218-555-0003" } }));
+  const [hand] = await createBooking(db, base({ date: "2027-06-30", adults: 1, placedGuideId: g.Dustin, customer: { name: "Hand", phone: "218-555-0004" } }));
+  const [big] = await createBooking(db, base({ date: "2027-06-30", adults: 4, customer: { name: "Big", phone: "218-555-0005" } }));
+  await runRules(db, "2027-06-30");
+  assert.equal(await guideOf(req), "Dan");
+  assert.equal(await guideOf(hand), "Dustin");
+  assert.equal(await guideOf(big), "Matt");
+});
+
+test("requesting a guide who is already booked is refused", async () => {
+  await assert.rejects(createBooking(db, base({ date: "2027-06-30", start: "08:30", requestedGuideId: g.Dan, customer: { name: "Late", phone: "218-555-0006" } })), BookingConflict);
+});
+
+test("a party of eight becomes two linked boats, and a repeat customer is not duplicated", async () => {
+  const ids = await createBooking(db, base({ date: "2027-07-01", start: "13:00", adults: 8, customer: { name: "Ray S", phone: "(952) 555-0118" } }));
+  assert.equal(ids.length, 2);
+  await createBooking(db, base({ date: "2027-07-02", customer: { name: "Ray S", phone: "952-555-0118" } }));
+  const r = await db.query<{ customers: number; groups: number }>(
+    "select (select count(*)::int from customers where phone_digits = '9525550118') as customers, (select count(distinct group_id)::int from bookings where id = any($1)) as groups", [ids]);
+  assert.deepEqual(r.rows[0], { customers: 1, groups: 1 });
+});
+
+test("open places counts working guides minus trips in that half day", async () => {
+  assert.equal(await openPlaces(db, "2027-07-01", "PM"), 1);
+  assert.equal(await openPlaces(db, "2027-07-01", "AM"), 3);
+  await db.query("insert into blockouts (guide_id, day, half) values ($1, '2027-07-01', 'AM')", [g.Matt]);
+  assert.equal(await openPlaces(db, "2027-07-01", "AM"), 2);
+});
+
+test("sending the week marks trips as told and queues one notice per guide", async () => {
+  const guides = await sendWeek(db, "2027-06-29");
+  assert.equal(guides, 3);
+  const r = await db.query<{ untold: number; queued: number; sent: boolean }>(
+    `select (select count(*)::int from bookings where guide_id is not null and status = 'confirmed' and guide_told_at is null and lower(during) < '2027-07-05') as untold,
+            (select count(*)::int from notifications where status = 'queued') as queued,
+            (select sent_at is not null from weeks where week_start = '2027-06-28') as sent`);
+  assert.deepEqual(r.rows[0], { untold: 0, queued: 3, sent: true });
+});
+
+test("times are stored in Minnesota time", async () => {
+  const r = await db.query<{ t: string }>("select to_char(min(lower(during)) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as t from bookings where (lower(during) at time zone 'America/Chicago')::date = '2027-06-29'");
+  assert.equal(r.rows[0].t, "2027-06-29 13:00"); // 8:00 am Central daylight time
+});

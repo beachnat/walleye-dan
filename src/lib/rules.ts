@@ -44,12 +44,15 @@ export function isBlocked(blockouts: Blockout[], kind: Blockout["kind"], id: str
   return blockouts.some((x) => x.kind === kind && x.resourceId === id && x.date === date && x.half === half);
 }
 
+/** The fields the assignment rules read. The database layer passes rows with just these. */
+export type RuleBooking = Pick<Booking, "season" | "status" | "date" | "start" | "adults" | "children" | "guideId" | "requestedGuideId" | "manual" | "createdAt">;
+
 /** A booking stays where it is on a rerun when the customer asked for that guide or Shelley placed it. */
-export function isPinned(b: Booking): boolean {
+export function isPinned(b: RuleBooking): boolean {
   return b.guideId !== null && (b.manual || b.requestedGuideId === b.guideId);
 }
 
-const live = (b: Booking) => b.status !== "cancelled";
+const live = (b: Pick<Booking, "status">) => b.status !== "cancelled";
 
 /**
  * Assign guides to summer bookings on the given dates.
@@ -57,10 +60,10 @@ const live = (b: Booking) => b.status !== "cancelled";
  * largest party first (earliest booked wins a tie) and matched to free guides in rank order.
  * Bookings left over when guides run out come back with guideId null.
  */
-export function assignGuides(bookings: Booking[], guides: Guide[], blockouts: Blockout[], dates: string[]): Booking[] {
+export function assignGuides<T extends RuleBooking>(bookings: T[], guides: Pick<Guide, "id" | "active">[], blockouts: Blockout[], dates: string[]): T[] {
   const inScope = new Set(dates);
   const next = bookings.map((b) => ({ ...b }));
-  const slots = new Map<string, Booking[]>();
+  const slots = new Map<string, T[]>();
   for (const b of next) {
     if (b.season !== "summer" || !live(b) || !inScope.has(b.date)) continue;
     const key = `${b.date}|${halfOf(b.start)}`;
