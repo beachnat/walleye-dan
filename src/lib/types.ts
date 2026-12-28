@@ -7,6 +7,10 @@ export interface Guide {
   name: string;
   /** Position in this array order is the rank; kept as data so Shelley can reorder. */
   active: boolean;
+  /** Customers can pick this guide on the public booking page. Off for Dan, whose trips Shelley fills herself. */
+  requestable: boolean;
+  /** The rules may give this guide unrequested trips. When off, only Shelley puts trips on this guide. */
+  autoAssign: boolean;
 }
 
 export interface House {

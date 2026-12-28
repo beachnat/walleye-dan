@@ -44,6 +44,7 @@ export function BookingCard({ booking, boats, guideName, onOpen }: { booking: Bo
         {booking.pontoon && <span className="rounded-full bg-amber-100 px-2 py-0.5">Pontoon</span>}
         {booking.manual && <span title="Placed by hand; reruns leave it alone" className="rounded-full bg-ink/10 px-2 py-0.5">Placed</span>}
         {booking.source === "online" && <span className="rounded-full bg-emerald-100 px-2 py-0.5">Online</span>}
+        {booking.notes && <span title={booking.notes} className="rounded-full bg-rose-100 px-2 py-0.5">Note</span>}
         {booking.guideTold && <span title="Guide has been told" className="rounded-full bg-emerald-100 px-2 py-0.5">Told ✓</span>}
       </div>
     </button>

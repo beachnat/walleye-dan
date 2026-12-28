@@ -5,7 +5,7 @@ import { customersFrom } from "./customers.ts";
 import { boatsNeeded, quoteSummer, splitParty } from "./pricing.ts";
 import type { Booking, Guide } from "./types.ts";
 
-const guides: Guide[] = ["dan", "dustin", "matt"].map((id) => ({ id, name: id, active: true }));
+const guides: Guide[] = ["dan", "dustin", "matt"].map((id) => ({ id, name: id, active: true, requestable: true, autoAssign: true }));
 
 let n = 0;
 function bk(over: Partial<Booking>): Booking {
@@ -108,4 +108,14 @@ test("summer quote: base rate covers three, extra guests pay by the hour, big pa
   assert.equal(boatsNeeded(8), 2);
   assert.equal(quoteSummer(4, 8, 0), 2 * (450 + 25 * 4));
   assert.deepEqual(splitParty(4, 1, 2), [{ adults: 2, children: 0 }, { adults: 2, children: 1 }]);
+});
+
+test("a hand-filled guide is skipped by the rules and does not count as an open place", () => {
+  const team = guides.map((x) => (x.id === "dan" ? { ...x, autoAssign: false, requestable: false } : x));
+  const four = bk({ adults: 4 });
+  const placed = bk({ adults: 2, guideId: "dan", manual: true });
+  const out = assignGuides([four, placed], team, [], ["2027-06-29"]);
+  assert.equal(guideOf(out, four.id), "dustin");
+  assert.equal(guideOf(out, placed.id), "dan");
+  assert.equal(openPlaces([four, placed], team, [], "2027-06-29", "AM"), 1);
 });
