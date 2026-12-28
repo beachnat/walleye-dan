@@ -32,7 +32,7 @@ export function DayGrid({ date, season, onOpen, onNew, onMessage }: {
   const columns: Column[] = summer
     ? [
         { id: null, title: "Not assigned", sub: "Rules will pick" },
-        ...data.guides.filter((g) => g.active).map((g, i) => ({ id: g.id, title: g.name, sub: `Rank ${i + 1}` })),
+        ...data.guides.filter((g) => g.active).map((g, i) => ({ id: g.id, title: g.name, sub: g.autoAssign ? `Rank ${i + 1}` : `Rank ${i + 1} · you fill` })),
       ]
     : data.houses.filter((h) => h.active).map((h) => ({ id: h.id, title: h.name, sub: `${h.lake} · up to ${h.capacity}` }));
 

@@ -26,13 +26,15 @@ export default function Settings() {
 
       <section className="mt-6 rounded-lg border border-ink/20 bg-sheet p-4">
         <h2 className="border-b-2 border-rule-red pb-1 font-serif text-xl font-semibold">Guide ranking</h2>
-        <p className="mt-2 text-sm text-pencil">Top of the list gets the biggest unrequested party. Unticked guides are not scheduled.</p>
+        <p className="mt-2 text-sm text-pencil">Top of the list gets the biggest unrequested party. A guide with &ldquo;Rules assign&rdquo; off only gets the trips you put on them yourself, and one with &ldquo;Bookable online&rdquo; off cannot be picked by customers.</p>
         <ol className="mt-3 divide-y divide-ink/10">
           {data.guides.map((g, i) => (
-            <li key={g.id} className="flex items-center gap-3 py-2">
+            <li key={g.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
               <span className="w-6 text-right font-serif text-lg text-pencil">{i + 1}</span>
               <input aria-label={`Name of guide ${i + 1}`} className={`${input} max-w-xs`} value={g.name} onChange={(e) => setGuides(data.guides.map((x) => (x.id === g.id ? { ...x, name: e.target.value } : x)))} />
               <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={g.active} onChange={(e) => setGuides(data.guides.map((x) => (x.id === g.id ? { ...x, active: e.target.checked } : x)))} />Active</label>
+              <label className="flex items-center gap-1 text-sm" title="Customers can pick this guide on the booking page"><input type="checkbox" checked={g.requestable} onChange={(e) => setGuides(data.guides.map((x) => (x.id === g.id ? { ...x, requestable: e.target.checked } : x)))} />Bookable online</label>
+              <label className="flex items-center gap-1 text-sm" title="The rules can give this guide trips nobody requested"><input type="checkbox" checked={g.autoAssign} onChange={(e) => setGuides(data.guides.map((x) => (x.id === g.id ? { ...x, autoAssign: e.target.checked } : x)))} />Rules assign</label>
               <span className="ml-auto flex gap-1">
                 <button type="button" className="rounded border border-ink/25 px-2 py-1 text-sm disabled:opacity-30" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${g.name} up`}>↑</button>
                 <button type="button" className="rounded border border-ink/25 px-2 py-1 text-sm disabled:opacity-30" disabled={i === data.guides.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${g.name} down`}>↓</button>
@@ -41,7 +43,7 @@ export default function Settings() {
             </li>
           ))}
         </ol>
-        <button type="button" className="mt-3 rounded border border-ink/25 px-3 py-1.5 text-sm" onClick={() => setGuides([...data.guides, { id: `guide-${Date.now()}`, name: "New guide", active: true }])}>Add a guide</button>
+        <button type="button" className="mt-3 rounded border border-ink/25 px-3 py-1.5 text-sm" onClick={() => setGuides([...data.guides, { id: `guide-${Date.now()}`, name: "New guide", active: true, requestable: true, autoAssign: true }])}>Add a guide</button>
       </section>
 
       <section className="mt-6 rounded-lg border border-ink/20 bg-sheet p-4">

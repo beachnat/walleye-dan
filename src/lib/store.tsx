@@ -40,7 +40,11 @@ function LocalProvider({ children }: { children: React.ReactNode }) {
     /* eslint-disable react-hooks/set-state-in-effect */
     try {
       const raw = window.localStorage.getItem(KEY);
-      if (raw) setData(JSON.parse(raw) as Data);
+      if (raw) {
+        // Data saved before guides had these settings gets the defaults, so nobody's test bookings are lost.
+        const saved = JSON.parse(raw) as Data;
+        setData({ ...saved, guides: saved.guides.map((g) => ({ ...g, requestable: g.requestable ?? g.id !== "dan", autoAssign: g.autoAssign ?? g.id !== "dan" })) });
+      }
     } catch {
       /* fall back to seed data */
     }

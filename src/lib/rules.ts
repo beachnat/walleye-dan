@@ -72,7 +72,7 @@ export function assignGuides<T extends RuleBooking>(bookings: T[], guides: Pick<
   for (const [key, group] of slots) {
     const [date, half] = key.split("|") as [string, Half];
     const taken = new Set(group.filter(isPinned).map((b) => b.guideId));
-    const free = guides.filter((g) => g.active && !taken.has(g.id) && !isBlocked(blockouts, "guide", g.id, date, half));
+    const free = guides.filter((g) => g.active && g.autoAssign && !taken.has(g.id) && !isBlocked(blockouts, "guide", g.id, date, half));
     const movable = group
       .filter((b) => !isPinned(b))
       .sort((a, b) => partySize(b) - partySize(a) || a.createdAt - b.createdAt);
@@ -84,10 +84,17 @@ export function assignGuides<T extends RuleBooking>(bookings: T[], guides: Pick<
   return next;
 }
 
-/** How many more unrequested summer bookings a half day can take. */
+/**
+ * How many more unrequested summer bookings a half day can take. Only guides
+ * the rules may assign count, and a trip already sitting on a hand-filled guide
+ * (Dan) does not use up one of those places.
+ */
 export function openPlaces(bookings: Booking[], guides: Guide[], blockouts: Blockout[], date: string, half: Half): number {
-  const working = guides.filter((g) => g.active && !isBlocked(blockouts, "guide", g.id, date, half)).length;
-  const booked = bookings.filter((b) => b.season === "summer" && live(b) && b.date === date && halfOf(b.start) === half).length;
+  const pool = new Set(guides.filter((g) => g.active && g.autoAssign).map((g) => g.id));
+  const working = [...pool].filter((id) => !isBlocked(blockouts, "guide", id, date, half)).length;
+  const booked = bookings.filter(
+    (b) => b.season === "summer" && live(b) && b.date === date && halfOf(b.start) === half && (b.guideId === null || pool.has(b.guideId)),
+  ).length;
   return working - booked;
 }
 

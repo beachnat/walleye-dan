@@ -39,7 +39,7 @@ export default function Book() {
   const hourOptions = Object.keys(summer ? SUMMER_RATES : WINTER_RATES).map(Number);
   const tripHours = hourOptions.includes(hours) ? hours : hourOptions[0];
   const price = summer ? quoteSummer(tripHours, adults, children) : quoteWinter(tripHours);
-  const guides = data.guides.filter((g) => g.active);
+  const guides = data.guides.filter((g) => g.active && g.requestable);
   const houses = data.houses.filter((h) => h.active && h.capacity >= party);
 
   /** A start time is open when enough guides (or the chosen house) are free in that half of the day. */
@@ -95,7 +95,7 @@ export default function Book() {
           <p className="mt-1">{ampm(b.start)} to {ampm(endTime(b.start, b.hours))} · {b.hours} hours · party of {party}{done.length > 1 ? ` in ${done.length} boats` : ""}</p>
           <p className="mt-1 text-pencil">
             {summer
-              ? b.requestedGuideId ? `Your guide: ${guides.find((g) => g.id === b.requestedGuideId)?.name}.` : "Your guide will be assigned the Sunday before your trip."
+              ? b.requestedGuideId ? `Your guide: ${data.guides.find((g) => g.id === b.requestedGuideId)?.name}.` : "Your guide will be assigned the Sunday before your trip."
               : `Fish house: ${data.houses.find((h) => h.id === b.houseId)?.name}.`}
             {summer && ` Lake: ${b.lake}.`}
           </p>
@@ -179,7 +179,9 @@ export default function Book() {
         <label className={label}>Where are you staying?<input className={field} value={contact.stayingAt} onChange={(e) => setContact({ ...contact, stayingAt: e.target.value })} /></label>
         <label className={label}>What do you want to fish for?<input className={field} value={contact.species} onChange={(e) => setContact({ ...contact, species: e.target.value })} /></label>
         <label className={label}>How did you hear about us?<input className={field} value={contact.referral} onChange={(e) => setContact({ ...contact, referral: e.target.value })} /></label>
-        <label className={label}>Anything we should know?<textarea rows={2} className={field} value={contact.notes} onChange={(e) => setContact({ ...contact, notes: e.target.value })} /></label>
+        <label className={label}>Special requests or comments
+          <span className="block text-xs font-normal text-pencil">For example, a guide you have fished with before, or anything we should plan for.</span>
+          <textarea rows={3} className={field} value={contact.notes} onChange={(e) => setContact({ ...contact, notes: e.target.value })} /></label>
       </section>
 
       <section className="mt-4 rounded-lg border border-ink/20 bg-sheet p-5">
