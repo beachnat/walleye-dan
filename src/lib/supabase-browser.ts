@@ -12,6 +12,5 @@ export const signInConfigured = () => Boolean(process.env.NEXT_PUBLIC_SUPABASE_U
  * start over so no schedule data from the previous session stays on screen.
  */
 export function reloadTo(path: string): void {
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   window.location.assign(path);
 }
