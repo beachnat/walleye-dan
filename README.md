@@ -47,5 +47,5 @@ uses that Postgres (apply `supabase/migrations` first). See `.env.example`.
 - `src/server/state.ts`: what the admin screens read and write
 - `npm test` runs the rules, the schema and the database layer against an in-memory Postgres
 
-Not done yet: sign-in. Until it exists the admin API refuses a real database unless `ALLOW_OPEN_ADMIN=1`, and the
+Sign-in: with a real database the admin API needs a signed-in Supabase user whose email is in `ADMIN_EMAILS`. Not done yet: the
 customer booking page still uses the admin endpoint.

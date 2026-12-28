@@ -7,6 +7,7 @@ import { DayGrid } from "@/components/DayGrid";
 import { addDays, openPlaces, seasonFor, weekOf } from "@/lib/rules";
 import { SAMPLE_SUMMER_DAY, SAMPLE_WINTER_DAY } from "@/lib/seed";
 import { useStore } from "@/lib/store";
+import { reloadTo, signInConfigured, supabaseBrowser } from "@/lib/supabase-browser";
 import type { Booking, Half } from "@/lib/types";
 
 const btn = "rounded border border-ink/25 bg-sheet px-3 py-1.5 text-sm hover:bg-white";
@@ -62,6 +63,9 @@ export function AdminDay() {
           <Link href="/book" className={btn}>Customer booking page</Link>
           <Link href="/admin/settings" className={btn}>Guides &amp; houses</Link>
           <button type="button" className="rounded bg-rule-blue px-3 py-1.5 text-sm font-semibold text-white" onClick={() => setEditing({ booking: blank(date, "AM", null), isNew: true })}>New booking</button>
+          {signInConfigured() && (
+            <button type="button" className={btn} onClick={async () => { await supabaseBrowser().auth.signOut(); reloadTo("/login"); }}>Sign out</button>
+          )}
         </div>
       </header>
 

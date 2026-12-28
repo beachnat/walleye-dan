@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { assignGuides } from "./rules";
 import { seedData } from "./seed";
+import { reloadTo } from "./supabase-browser";
 import type { Blockout, Booking, Data, Guide, Half, House } from "./types";
 
 const KEY = "walleyedan-prototype-v3";
@@ -131,6 +132,7 @@ function RemoteProvider({ children }: { children: React.ReactNode }) {
     fetch("/api/state")
       .then(async (r) => {
         const body = await r.json();
+        if (r.status === 401) return reloadTo("/login");
         if (!r.ok) throw new Error(body.error ?? "The schedule could not be loaded.");
         setData(body as Data);
         setReady(true);
@@ -142,6 +144,10 @@ function RemoteProvider({ children }: { children: React.ReactNode }) {
     try {
       const r = await fetch("/api/rpc", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, args }) });
       const body = await r.json();
+      if (r.status === 401) {
+        reloadTo("/login");
+        return null;
+      }
       if (!r.ok) {
         setError(body.error ?? "That change could not be saved.");
         return null;

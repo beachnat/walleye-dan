@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 /** One endpoint for every admin change. Each call answers with the fresh state. */
 export async function POST(req: Request) {
-  const no = refusal();
+  const no = await refusal();
   if (no) return no;
   const { action, args } = (await req.json()) as { action: string; args: never[] };
   try {
