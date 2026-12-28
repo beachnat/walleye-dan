@@ -23,7 +23,7 @@ export function seedData(): Data {
   seq = 0;
   return {
     weeks: {},
-    guides: ["Dan", "Dustin", "Matt", "Alex", "Chuck", "Bruce"].map((name) => ({ id: name.toLowerCase(), name, active: true })),
+    guides: ["Dan", "Dustin", "Matt", "Alex", "Chuck", "Bruce"].map((name) => ({ id: name.toLowerCase(), name, active: true, requestable: name !== "Dan", autoAssign: name !== "Dan" })),
     houses: [
       { id: "our-castle", name: "Our Castle", kind: "sleeper", capacity: 6, lake: "Gull", location: "", active: true },
       { id: "ice-castle", name: "Ice Castle", kind: "sleeper", capacity: 4, lake: "Gull", location: "", active: true },
