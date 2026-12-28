@@ -19,6 +19,10 @@ create table guides (
   active boolean not null default true,
   works_summer boolean not null default true,
   works_winter boolean not null default true,
+  -- Customers can pick this guide on the public booking page. Off for Dan.
+  requestable_online boolean not null default true,
+  -- The rules may give this guide unrequested trips. When off, only Shelley fills this guide's schedule.
+  auto_assign boolean not null default true,
   -- Private link to a guide's own schedule; no login needed.
   schedule_token uuid not null default gen_random_uuid() unique,
   constraint guides_rank_unique unique (rank) deferrable initially deferred

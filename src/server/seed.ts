@@ -9,7 +9,7 @@ export async function seedDatabase(db: Db): Promise<void> {
   const houseIds = new Map<string, string>();
   for (const name of seed.lakes.slice(1)) await db.query("insert into lakes (name) values ($1)", [name]);
   for (const [i, g] of seed.guides.entries()) {
-    guideIds.set(g.id, (await db.query<{ id: string }>("insert into guides (name, rank, active) values ($1, $2, $3) returning id", [g.name, i + 1, g.active])).rows[0].id);
+    guideIds.set(g.id, (await db.query<{ id: string }>("insert into guides (name, rank, active, requestable_online, auto_assign) values ($1, $2, $3, $4, $5) returning id", [g.name, i + 1, g.active, g.requestable, g.autoAssign])).rows[0].id);
   }
   for (const h of seed.houses) {
     houseIds.set(h.id, (await db.query<{ id: string }>(

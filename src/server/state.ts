@@ -10,7 +10,7 @@ const GUIDES_CHOICE = "Guide's choice";
 const isUuid = (s: string | null | undefined): s is string => typeof s === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 
 export async function loadState(db: Db): Promise<Data> {
-  const guides = await db.query<Guide>("select id, name, active from guides order by rank");
+  const guides = await db.query<Guide>('select id, name, active, requestable_online as requestable, auto_assign as "autoAssign" from guides order by rank');
   const houses = await db.query<House>(
     "select h.id, h.name, h.kind, h.capacity, coalesce(l.name, '') as lake, coalesce(h.location, '') as location, h.active from houses h left join lakes l on l.id = h.lake_id order by h.name",
   );
@@ -124,8 +124,8 @@ export async function setGuides(db: Db, guides: Guide[]): Promise<void> {
       else await db.query("delete from guides where id = $1", [g.id]);
     }
     for (const [i, g] of guides.entries()) {
-      if (isUuid(g.id)) await db.query("update guides set name = $2, active = $3, rank = $4 where id = $1", [g.id, g.name, g.active, i + 1]);
-      else await db.query("insert into guides (name, active, rank) values ($1, $2, $3)", [g.name, g.active, i + 1]);
+      if (isUuid(g.id)) await db.query("update guides set name = $2, active = $3, rank = $4, requestable_online = $5, auto_assign = $6 where id = $1", [g.id, g.name, g.active, i + 1, g.requestable, g.autoAssign]);
+      else await db.query("insert into guides (name, active, rank, requestable_online, auto_assign) values ($1, $2, $3, $4, $5)", [g.name, g.active, i + 1, g.requestable, g.autoAssign]);
     }
     // Inactive leftovers keep a rank after everyone on the list.
     await db.query("update guides set rank = sub.r from (select id, $1 + row_number() over (order by rank) as r from guides where rank > 100000) sub where guides.id = sub.id", [guides.length]);

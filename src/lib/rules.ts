@@ -60,7 +60,7 @@ const live = (b: Pick<Booking, "status">) => b.status !== "cancelled";
  * largest party first (earliest booked wins a tie) and matched to free guides in rank order.
  * Bookings left over when guides run out come back with guideId null.
  */
-export function assignGuides<T extends RuleBooking>(bookings: T[], guides: Pick<Guide, "id" | "active">[], blockouts: Blockout[], dates: string[]): T[] {
+export function assignGuides<T extends RuleBooking>(bookings: T[], guides: Pick<Guide, "id" | "active" | "autoAssign">[], blockouts: Blockout[], dates: string[]): T[] {
   const inScope = new Set(dates);
   const next = bookings.map((b) => ({ ...b }));
   const slots = new Map<string, T[]>();

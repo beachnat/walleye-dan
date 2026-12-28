@@ -151,7 +151,7 @@ export async function runRules(db: Db, date: string): Promise<number> {
   const dates = weekOf(date);
   return withTx(db, async () => {
     const before = await loadWeek(db, dates);
-    const guides = (await db.query<{ id: string; active: boolean }>("select id, (active and works_summer) as active from guides order by rank")).rows;
+    const guides = (await db.query<{ id: string; active: boolean; autoAssign: boolean }>('select id, (active and works_summer) as active, auto_assign as "autoAssign" from guides order by rank')).rows;
     const blockouts = (
       await db.query<{ guide_id: string; day: string; half: Half }>(
         "select guide_id, to_char(day, 'YYYY-MM-DD') as day, half from blockouts where guide_id is not null and day between $1::date and $2::date",
@@ -197,16 +197,20 @@ export async function sendWeek(db: Db, date: string): Promise<number> {
   });
 }
 
-/** How many more unrequested summer trips a half day can take. */
+/**
+ * How many more unrequested summer trips a half day can take. Only guides the
+ * rules may assign count, and a trip on a hand-filled guide does not use a place.
+ */
 export async function openPlaces(db: Db, date: string, half: Half): Promise<number> {
   const r = await db.query<{ n: number }>(
     `select (
-       (select count(*) from guides g where g.active and g.works_summer
+       (select count(*) from guides g where g.active and g.works_summer and g.auto_assign
           and not exists (select 1 from blockouts x where x.guide_id = g.id and x.day = $1::date and x.half = $2::half_day))
        -
        (select count(*) from bookings b where b.season = 'summer' and b.status in ('hold', 'confirmed')
           and (lower(b.during) at time zone '${TZ}')::date = $1::date
-          and (extract(hour from lower(b.during) at time zone '${TZ}') < 12) = ($2 = 'AM'))
+          and (extract(hour from lower(b.during) at time zone '${TZ}') < 12) = ($2 = 'AM')
+          and (b.guide_id is null or exists (select 1 from guides g where g.id = b.guide_id and g.active and g.works_summer and g.auto_assign)))
      )::int as n`,
     [date, half],
   );

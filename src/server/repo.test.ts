@@ -105,8 +105,19 @@ test("sample data loads into the database and reads back in the shape the screen
 
   // Reordering keeps ranks unique; removing a guide with trips makes them inactive instead.
   const [dan, dustin, ...rest] = state.guides;
-  await setGuides(fresh, [dan, ...rest, { id: "guide-new", name: "Ben", active: true }]);
+  await setGuides(fresh, [dan, ...rest, { id: "guide-new", name: "Ben", active: true, requestable: true, autoAssign: true }]);
   state = await loadState(fresh);
   assert.deepEqual(state.guides.map((x) => `${x.name}${x.active ? "" : " (off)"}`), ["Dan", "Matt", "Alex", "Chuck", "Bruce", "Ben", "Dustin (off)"]);
   assert.ok(dustin);
+});
+
+test("a guide Shelley fills herself is skipped by the rules run and by the open-places count", async () => {
+  await db.query("update guides set auto_assign = false, requestable_online = false where name = 'Dan'");
+  const [big] = await createBooking(db, base({ date: "2027-07-06", adults: 4, customer: { name: "Skip Dan", phone: "218-555-0050" } }));
+  const [hers] = await createBooking(db, base({ date: "2027-07-06", adults: 2, placedGuideId: g.Dan, customer: { name: "Dan Repeat", phone: "218-555-0051" } }));
+  await runRules(db, "2027-07-06");
+  assert.equal(await guideOf(big), "Dustin");
+  assert.equal(await guideOf(hers), "Dan");
+  assert.equal(await openPlaces(db, "2027-07-06", "AM"), 1);
+  await db.query("update guides set auto_assign = true, requestable_online = true where name = 'Dan'");
 });
