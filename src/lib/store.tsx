@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { assignGuides } from "./rules";
 import { seedData } from "./seed";
+import { cleanSettings, DEFAULT_SETTINGS, type Settings } from "./settings";
 import { reloadTo } from "./supabase-browser";
 import type { Blockout, Booking, Data, Guide, Half, House } from "./types";
 
@@ -23,6 +24,7 @@ interface Store {
   setGuides: (guides: Guide[]) => void;
   setHouses: (houses: House[]) => void;
   setLakes: (lakes: string[]) => void;
+  setSettings: (settings: Settings) => void;
   reset: () => void;
 }
 
@@ -44,7 +46,7 @@ function LocalProvider({ children }: { children: React.ReactNode }) {
       if (raw) {
         // Data saved before guides had these settings gets the defaults, so nobody's test bookings are lost.
         const saved = JSON.parse(raw) as Data;
-        setData({ ...saved, guides: saved.guides.map((g) => ({ ...g, requestable: g.requestable ?? g.id !== "dan", autoAssign: g.autoAssign ?? g.id !== "dan" })) });
+        setData({ ...saved, settings: cleanSettings(saved.settings), guides: saved.guides.map((g) => ({ ...g, requestable: g.requestable ?? g.id !== "dan", autoAssign: g.autoAssign ?? g.id !== "dan" })) });
       }
     } catch {
       /* fall back to seed data */
@@ -108,6 +110,7 @@ function LocalProvider({ children }: { children: React.ReactNode }) {
       setGuides: (guides) => update((d) => ({ ...d, guides })),
       setHouses: (houses) => update((d) => ({ ...d, houses })),
       setLakes: (lakes) => update((d) => ({ ...d, lakes })),
+      setSettings: (settings) => update((d) => ({ ...d, settings: cleanSettings(settings) })),
       reset: () => update(() => seedData()),
     }),
     [data, ready, update],
@@ -117,10 +120,10 @@ function LocalProvider({ children }: { children: React.ReactNode }) {
 }
 
 function toSignIn(): void {
-  if (!window.location.pathname.startsWith("/login")) reloadTo("/login");
+  if (!/^\/(login|auth|book)/.test(window.location.pathname)) reloadTo("/login");
 }
 
-const EMPTY: Data = { weeks: {}, guides: [], houses: [], lakes: ["Guide's choice"], blockouts: [], bookings: [] };
+const EMPTY: Data = { settings: DEFAULT_SETTINGS, weeks: {}, guides: [], houses: [], lakes: ["Guide's choice"], blockouts: [], bookings: [] };
 
 /**
  * Real storage: every read and change goes to the server, which talks to the
@@ -134,7 +137,7 @@ function RemoteProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     // The sign-in page has no schedule to load. Loading it there would bounce straight back to sign-in, forever.
-    if (window.location.pathname.startsWith("/login")) return;
+    if (window.location.pathname.startsWith("/login") || window.location.pathname.startsWith("/auth")) return;
     // The customer booking page uses its own public endpoints and never loads the schedule.
     if (window.location.pathname.startsWith("/book")) return;
     fetch("/api/state")
@@ -182,6 +185,7 @@ function RemoteProvider({ children }: { children: React.ReactNode }) {
       setGuides: (guides) => void call("setGuides", guides),
       setHouses: (houses) => void call("setHouses", houses),
       setLakes: () => undefined,
+      setSettings: (settings) => void call("setSettings", settings),
       reset: () => void call("reset"),
     }),
     [data, ready, call],

@@ -3,7 +3,7 @@
  * connection, so the same code runs against Supabase in production and against
  * an in-memory Postgres in the tests.
  */
-import { boatsNeeded, splitParty } from "../lib/pricing.ts";
+import { splitParty } from "../lib/pricing.ts";
 import { assignGuides, weekOf, type RuleBooking } from "../lib/rules.ts";
 import type { Blockout, Half, Season } from "../lib/types.ts";
 
@@ -38,6 +38,8 @@ export async function withTx<T>(db: Db, fn: () => Promise<T>): Promise<T> {
 }
 
 export interface NewBooking {
+  /** Most people per boat; a bigger summer party is split. Defaults to 4. */
+  maxPerBoat?: number;
   season: Season;
   date: string; // YYYY-MM-DD, Minnesota local
   start: string; // HH:MM, Minnesota local
@@ -90,7 +92,7 @@ export async function createBooking(db: Db, b: NewBooking): Promise<string[]> {
     const customerId = await upsertCustomer(db, b.customer);
     const lake = b.lake ? await db.query<{ id: string }>("select id from lakes where name = $1", [b.lake]) : { rows: [] };
     const children = b.children ?? 0;
-    const boats = b.season === "summer" ? boatsNeeded(b.adults + children) : 1;
+    const boats = b.season === "summer" ? Math.max(1, Math.ceil((b.adults + children) / (b.maxPerBoat ?? 4))) : 1;
     const parts = boats > 1 ? splitParty(b.adults, children, boats) : [{ adults: b.adults, children }];
     const group = boats > 1 ? (await db.query<{ id: string }>("select gen_random_uuid() as id")).rows[0].id : null;
     const ids: string[] = [];

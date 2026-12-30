@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { BookForm } from "@/components/BookForm";
-import { STARTS, type AvailabilityQuery, type BookingOptions, type BookingRequest, type BookingResult } from "@/lib/booking-form";
+import { type AvailabilityQuery, type BookingOptions, type BookingRequest, type BookingResult } from "@/lib/booking-form";
 import { boatsNeeded, splitParty } from "@/lib/pricing";
 import { guideBusy, halfOf, houseBusy, isBlocked, openPlaces, seasonFor } from "@/lib/rules";
 import { SAMPLE_SUMMER_DAY } from "@/lib/seed";
@@ -14,13 +14,13 @@ const tomorrow = () => new Date(Date.now() + 86_400_000).toLocaleDateString("en-
 
 /** Which start times are open, worked out in the browser from the demo's sample data. */
 function localOpenStarts(data: Data, q: AvailabilityQuery): string[] {
-  const summer = seasonFor(q.date) === "summer";
+  const summer = seasonFor(q.date, data.settings) === "summer";
   const party = q.adults + q.children;
   const houses = data.houses.filter((h) => h.active && h.capacity >= party);
-  return STARTS.filter((t) => {
+  return data.settings.startTimes.filter((t) => {
     const half = halfOf(t);
     if (summer) {
-      if (openPlaces(data.bookings, data.guides, data.blockouts, q.date, half) < boatsNeeded(party)) return false;
+      if (openPlaces(data.bookings, data.guides, data.blockouts, q.date, half) < boatsNeeded(party, data.settings)) return false;
       return !q.guideId || (!guideBusy(data.bookings, q.guideId, q.date, half) && !isBlocked(data.blockouts, "guide", q.guideId, q.date, half));
     }
     const free = houses.filter((h) => !houseBusy(data.bookings, h.id, q.date, half) && !isBlocked(data.blockouts, "house", h.id, q.date, half));
@@ -38,14 +38,15 @@ function BookDemo() {
     guides: data.guides.filter((g) => g.active && g.requestable).map((g) => ({ id: g.id, name: g.name })),
     houses: data.houses.filter((h) => h.active).map((h) => ({ id: h.id, name: h.name, lake: h.lake, capacity: h.capacity })),
     lakes: data.lakes,
+    settings: data.settings,
   };
 
   async function book(r: BookingRequest): Promise<BookingResult> {
-    const season = seasonFor(r.date);
+    const season = seasonFor(r.date, data.settings);
     const summer = season === "summer";
     const party = r.adults + r.children;
     const half = halfOf(r.start);
-    const boats = summer ? boatsNeeded(party) : 1;
+    const boats = summer ? boatsNeeded(party, data.settings) : 1;
     const house = summer ? null : r.houseId || data.houses.find((h) => h.active && h.capacity >= party && !houseBusy(data.bookings, h.id, r.date, half) && !isBlocked(data.blockouts, "house", h.id, r.date, half))?.id || null;
     const at = stamp();
     const id = `web-${at}`;

@@ -15,7 +15,7 @@ async function localDb(): Promise<Db> {
   const { btree_gist } = await import("@electric-sql/pglite/contrib/btree_gist");
   const db = new PGlite({ extensions: { btree_gist } });
   await db.exec("create role authenticated; create role anon;");
-  for (const f of ["0001_init.sql", "0002_access.sql"]) {
+  for (const f of ["0001_init.sql", "0002_access.sql", "0003_settings.sql"]) {
     await db.exec(readFileSync(path.join(process.cwd(), "supabase", "migrations", f), "utf8"));
   }
   const { seedDatabase } = await import("./seed.ts");

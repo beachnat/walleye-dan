@@ -1,3 +1,4 @@
+import { DEFAULT_SETTINGS } from "./settings.ts";
 import type { Booking, Data } from "./types.ts";
 
 /**
@@ -22,6 +23,7 @@ export const SAMPLE_WINTER_DAY = "2027-01-16";
 export function seedData(): Data {
   seq = 0;
   return {
+    settings: DEFAULT_SETTINGS,
     weeks: {},
     guides: ["Dan", "Dustin", "Matt", "Alex", "Chuck", "Bruce"].map((name) => ({ id: name.toLowerCase(), name, active: true, requestable: name !== "Dan", autoAssign: name !== "Dan" })),
     houses: [

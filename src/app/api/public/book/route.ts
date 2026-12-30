@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { withDb } from "@/server/db";
 import { publicBook } from "@/server/public";
 
@@ -6,7 +7,10 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const result = await withDb((db) => publicBook(db, body));
+    // Only a one-way hash of the visitor's address is kept, to count attempts.
+    const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+    const ipHash = createHash("sha256").update(ip).digest("hex").slice(0, 32);
+    const result = await withDb((db) => publicBook(db, body, ipHash));
     return Response.json(result, { status: result.ok ? 200 : 422 });
   } catch (e) {
     console.error(e);

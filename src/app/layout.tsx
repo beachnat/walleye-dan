@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { SiteLabel } from "@/components/SiteLabel";
 import { StoreProvider } from "@/lib/store";
 
 export const metadata: Metadata = {
@@ -11,6 +12,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full">
+        <SiteLabel />
         <StoreProvider>{children}</StoreProvider>
       </body>
     </html>

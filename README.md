@@ -48,3 +48,8 @@ uses that Postgres (apply `supabase/migrations` first). See `.env.example`.
 - `npm test` runs the rules, the schema and the database layer against an in-memory Postgres
 
 Sign-in: with a real database the admin API needs a signed-in Supabase user whose email is in `ADMIN_EMAILS`. The customer booking page has its own public endpoints under `/api/public` (choices, open times, book), which re-check everything on the server.
+
+Settings (ice season dates, start times, rates, boat limits, card fee, phone) are edited on the Guides, houses & settings page and
+stored in the `settings` table (`0003_settings.sql`). Invitation and password-reset emails must link to
+`/auth/confirm?token_hash=...&type=invite|recovery`; see the Supabase email templates. Online bookings are limited per visitor
+address per hour, and a hidden form field catches simple bots.

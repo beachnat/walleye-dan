@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { STARTS, type AvailabilityQuery, type BookingOptions, type BookingRequest, type BookingResult } from "@/lib/booking-form";
-import { boatsNeeded, quoteSummer, quoteWinter, SUMMER_RATES, WINTER_RATES } from "@/lib/pricing";
+import { type AvailabilityQuery, type BookingOptions, type BookingRequest, type BookingResult } from "@/lib/booking-form";
+import { boatsNeeded, hoursOffered, quoteSummer, quoteWinter } from "@/lib/pricing";
 import { endTime, fmtTime, seasonFor } from "@/lib/rules";
 
 const label = "block text-sm font-semibold";
@@ -35,18 +35,20 @@ export function BookForm({ options, openStarts, onQuery, book, initialDate, demo
   const [error, setError] = useState("");
   const [done, setDone] = useState<Extract<BookingResult, { ok: true }> | null>(null);
   const [busy, setBusy] = useState(false);
+  const [website, setWebsite] = useState("");
 
   useEffect(() => {
     onQuery({ date, adults, children, guideId, houseId });
   }, [onQuery, date, adults, children, guideId, houseId]);
 
-  const season = seasonFor(date);
+  const settings = options.settings;
+  const season = seasonFor(date, settings);
   const summer = season === "summer";
   const party = adults + children;
-  const boats = summer ? boatsNeeded(party) : 1;
-  const hourOptions = Object.keys(summer ? SUMMER_RATES : WINTER_RATES).map(Number);
+  const boats = summer ? boatsNeeded(party, settings) : 1;
+  const hourOptions = hoursOffered(summer ? settings.summerRates : settings.winterRates);
   const tripHours = hourOptions.includes(hours) ? hours : hourOptions[0];
-  const price = summer ? quoteSummer(tripHours, adults, children) : quoteWinter(tripHours);
+  const price = summer ? quoteSummer(tripHours, adults, children, settings) : quoteWinter(tripHours, settings);
   const guides = options.guides;
   const houses = options.houses.filter((h) => h.capacity >= party);
   const chosen = openStarts.includes(start) ? start : "";
@@ -57,7 +59,7 @@ export function BookForm({ options, openStarts, onQuery, book, initialDate, demo
     if (party < 1) return setError("Tell us how many are coming.");
     setBusy(true);
     setError("");
-    const res = await book({ date, start: chosen, hours: tripHours, adults, children, childAges, lake, guideId: summer ? guideId : "", houseId: summer ? "" : houseId, contact })
+    const res = await book({ date, start: chosen, hours: tripHours, adults, children, childAges, lake, guideId: summer ? guideId : "", houseId: summer ? "" : houseId, contact, website })
       .catch((): BookingResult => ({ ok: false, error: "No connection. Your trip was not booked; please try again." }));
     setBusy(false);
     if (!res.ok) return setError(res.error);
@@ -80,7 +82,7 @@ export function BookForm({ options, openStarts, onQuery, book, initialDate, demo
               : `Fish house: ${done.houseName ?? "to be confirmed"}.`}
             {summer && ` Lake: ${lake}.`}
           </p>
-          <p className="mt-3 border-t border-ink/10 pt-3 text-sm">Estimated price <strong>${price}</strong>, plus 3.5% if paid by card. Shelley will call {contact.phone} to take payment. Cancellations inside 24 hours are charged in full.</p>
+          <p className="mt-3 border-t border-ink/10 pt-3 text-sm">Estimated price <strong>${price}</strong>, plus {settings.cardFeePercent}% if paid by card. Shelley will call {contact.phone} to take payment. Cancellations inside 24 hours are charged in full.</p>
         </div>
         <div className="mt-4 flex flex-wrap gap-3 text-sm">
           <button type="button" className="rounded border border-ink/25 bg-sheet px-3 py-2" onClick={() => { setDone(null); setStart(""); }}>Book another trip</button>
@@ -106,7 +108,7 @@ export function BookForm({ options, openStarts, onQuery, book, initialDate, demo
           <label className={label}>Children<input type="number" min={0} max={24} className={field} value={children} onChange={(e) => setChildren(Math.max(0, Number(e.target.value)))} /></label>
         </div>
         {children > 0 && <label className={label}>Children&apos;s ages<input className={field} value={childAges} onChange={(e) => setChildAges(e.target.value)} /></label>}
-        {boats > 1 && <p className="rounded bg-lake px-3 py-2 text-sm">A party of {party} goes out in {boats} boats, up to 4 per boat, each with its own guide.</p>}
+        {boats > 1 && <p className="rounded bg-lake px-3 py-2 text-sm">A party of {party} goes out in {boats} boats, up to {settings.maxPerBoat} per boat, each with its own guide.</p>}
 
         {summer ? (
           <>
@@ -133,11 +135,11 @@ export function BookForm({ options, openStarts, onQuery, book, initialDate, demo
           <legend className={label}>Start time</legend>
           {openStarts.length === 0 ? (
             <p className="mt-1 rounded bg-rule-red/10 px-3 py-2 text-sm text-rule-red">
-              Nothing is open online for that day{guideId || houseId ? " with that choice" : ""}. Try another date, or call 218-839-5598.
+              Nothing is open online for that day{guideId || houseId ? " with that choice" : ""}. Try another date, or call {settings.phone}.
             </p>
           ) : (
             <div className="mt-2 flex flex-wrap gap-2">
-              {STARTS.map((t) => {
+              {settings.startTimes.map((t) => {
                 const open = openStarts.includes(t);
                 return (
                   <button key={t} type="button" disabled={!open} aria-pressed={chosen === t} onClick={() => setStart(t)}
@@ -160,6 +162,10 @@ export function BookForm({ options, openStarts, onQuery, book, initialDate, demo
         <label className={label}>Where are you staying?<input className={field} value={contact.stayingAt} onChange={(e) => setContact({ ...contact, stayingAt: e.target.value })} /></label>
         <label className={label}>What do you want to fish for?<input className={field} value={contact.species} onChange={(e) => setContact({ ...contact, species: e.target.value })} /></label>
         <label className={label}>How did you hear about us?<input className={field} value={contact.referral} onChange={(e) => setContact({ ...contact, referral: e.target.value })} /></label>
+        {/* Hidden from people; automated form-fillers tend to fill it in, which marks the submission as junk. */}
+        <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+          <label>Website<input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></label>
+        </div>
         <label className={label}>Special requests or comments
           <span className="block text-xs font-normal text-pencil">For example, a guide you have fished with before, or anything we should plan for.</span>
           <textarea rows={3} className={field} value={contact.notes} onChange={(e) => setContact({ ...contact, notes: e.target.value })} /></label>
@@ -170,7 +176,7 @@ export function BookForm({ options, openStarts, onQuery, book, initialDate, demo
           <span className="font-semibold">Estimated price</span>
           <span className="font-serif text-2xl font-semibold">${price}</span>
         </div>
-        <p className="mt-1 text-sm text-pencil">No payment now. We&apos;ll call to take a card; card payments add 3.5%. Cancellations inside 24 hours are charged in full.</p>
+        <p className="mt-1 text-sm text-pencil">No payment now. We&apos;ll call to take a card; card payments add {settings.cardFeePercent}%. Cancellations inside 24 hours are charged in full.</p>
         {error && <p role="alert" className="mt-3 rounded bg-rule-red/10 px-3 py-2 text-sm text-rule-red">{error}</p>}
         <button type="button" disabled={busy} className="mt-4 w-full rounded bg-rule-blue px-4 py-3 text-base font-semibold text-white disabled:opacity-60" onClick={submit}>{busy ? "Booking…" : "Book this trip"}</button>
       </section>

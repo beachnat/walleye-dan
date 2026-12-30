@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { SettingsEditor } from "@/components/SettingsEditor";
 import { useStore } from "@/lib/store";
 import type { House } from "@/lib/types";
 
 const input = "w-full rounded border border-ink/25 px-2 py-1 text-sm";
 
 export default function Settings() {
-  const { data, ready, setGuides, setHouses, reset } = useStore();
+  const { data, ready, setGuides, setHouses, setSettings, reset } = useStore();
   if (!ready) return <main className="p-6 text-pencil">Loading…</main>;
 
   const move = (i: number, by: number) => {
@@ -22,7 +23,7 @@ export default function Settings() {
   return (
     <main className="mx-auto max-w-5xl p-4 sm:p-6">
       <Link href="/admin" className="text-sm text-rule-blue underline">← Back to the schedule</Link>
-      <h1 className="mt-2 font-serif text-3xl font-semibold">Guides &amp; houses</h1>
+      <h1 className="mt-2 font-serif text-3xl font-semibold">Guides, houses &amp; settings</h1>
 
       <section className="mt-6 rounded-lg border border-ink/20 bg-sheet p-4">
         <h2 className="border-b-2 border-rule-red pb-1 font-serif text-xl font-semibold">Guide ranking</h2>
@@ -79,7 +80,11 @@ export default function Settings() {
         <button type="button" className="mt-3 rounded border border-ink/25 px-3 py-1.5 text-sm" onClick={() => setHouses([...data.houses, { id: `house-${Date.now()}`, name: "New house", kind: "day", capacity: 4, lake: "Gull", location: "", active: true }])}>Add a house</button>
       </section>
 
-      <button type="button" className="mt-6 text-sm text-pencil underline" onClick={reset}>Reset the prototype to its sample data</button>
+      <SettingsEditor saved={data.settings} onSave={setSettings} />
+
+      {process.env.NEXT_PUBLIC_DATA_SOURCE !== "database" && (
+        <button type="button" className="mt-6 text-sm text-pencil underline" onClick={reset}>Reset the prototype to its sample data</button>
+      )}
     </main>
   );
 }

@@ -2,7 +2,7 @@ import { resetLocal, usingRealDatabase, withDb } from "@/server/db";
 import { failure } from "@/server/errors";
 import { refusal } from "@/server/guard";
 import { lockWeek, runRules, sendWeek } from "@/server/repo";
-import { loadState, removeBooking, reopenWeek, saveBookings, setGuides, setHouses, toggleBlockout } from "@/server/state";
+import { loadState, removeBooking, reopenWeek, saveBookings, saveSettings, setGuides, setHouses, toggleBlockout } from "@/server/state";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +28,7 @@ export async function POST(req: Request) {
           case "reopenWeek": return reopenWeek(db, args[0]);
           case "setGuides": return setGuides(db, args[0]);
           case "setHouses": return setHouses(db, args[0]);
+          case "setSettings": return saveSettings(db, args[0]);
           default: throw new Error(`Unknown action ${action}`);
         }
       });

@@ -1,3 +1,4 @@
+import { seasonOn, type Settings } from "./settings.ts";
 import type { Blockout, Booking, Guide, Half, Season } from "./types.ts";
 
 export function halfOf(start: string): Half {
@@ -8,10 +9,9 @@ export function partySize(b: Pick<Booking, "adults" | "children">): number {
   return b.adults + b.children;
 }
 
-/** Placeholder season rule: ice from December through March. Shelley will set real dates. */
-export function seasonFor(date: string): Season {
-  const month = Number(date.slice(5, 7));
-  return month === 12 || month <= 3 ? "winter" : "summer";
+/** Which season a date falls in, by the ice-season dates in settings. */
+export function seasonFor(date: string, settings?: Settings): Season {
+  return seasonOn(date, settings);
 }
 
 export function addDays(date: string, days: number): string {

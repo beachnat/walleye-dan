@@ -8,12 +8,13 @@ import { addDays, openPlaces, seasonFor, weekOf } from "@/lib/rules";
 import { SAMPLE_SUMMER_DAY, SAMPLE_WINTER_DAY } from "@/lib/seed";
 import { useStore } from "@/lib/store";
 import { reloadTo, signInConfigured, supabaseBrowser } from "@/lib/supabase-browser";
+import type { Settings } from "@/lib/settings";
 import type { Booking, Half } from "@/lib/types";
 
 const btn = "rounded border border-ink/25 bg-sheet px-3 py-1.5 text-sm hover:bg-white";
 
-function blank(date: string, half: Half, columnId: string | null): Booking {
-  const season = seasonFor(date);
+function blank(date: string, half: Half, columnId: string | null, settings: Settings): Booking {
+  const season = seasonFor(date, settings);
   const summer = season === "summer";
   return {
     id: `b-${Date.now()}`, season, date, start: half === "AM" ? "07:30" : "13:00", hours: summer ? 4 : 3, status: "confirmed",
@@ -38,7 +39,7 @@ export function AdminDay() {
 
   if (!ready) return <main className="p-6 text-pencil">Loading schedule…</main>;
 
-  const season = seasonFor(date);
+  const season = seasonFor(date, data.settings);
   const summer = season === "summer";
   const week = weekOf(date);
   const pretty = new Date(date + "T00:00:00Z").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -61,8 +62,8 @@ export function AdminDay() {
           <Link href={`/admin/week?date=${date}`} className={btn}>Week review</Link>
           <Link href="/admin/customers" className={btn}>Customers</Link>
           <Link href="/book" className={btn}>Customer booking page</Link>
-          <Link href="/admin/settings" className={btn}>Guides &amp; houses</Link>
-          <button type="button" className="rounded bg-rule-blue px-3 py-1.5 text-sm font-semibold text-white" onClick={() => setEditing({ booking: blank(date, "AM", null), isNew: true })}>New booking</button>
+          <Link href="/admin/settings" className={btn}>Guides, houses &amp; settings</Link>
+          <button type="button" className="rounded bg-rule-blue px-3 py-1.5 text-sm font-semibold text-white" onClick={() => setEditing({ booking: blank(date, "AM", null, data.settings), isNew: true })}>New booking</button>
           {signInConfigured() && (
             <button type="button" className={btn} onClick={async () => { await supabaseBrowser().auth.signOut(); reloadTo("/login"); }}>Sign out</button>
           )}
@@ -94,7 +95,7 @@ export function AdminDay() {
           date={date}
           season={season}
           onOpen={(booking) => setEditing({ booking, isNew: false })}
-          onNew={(half, columnId) => setEditing({ booking: blank(date, half, columnId), isNew: true })}
+          onNew={(half, columnId) => setEditing({ booking: blank(date, half, columnId, data.settings), isNew: true })}
           onMessage={setMessage}
         />
       </div>

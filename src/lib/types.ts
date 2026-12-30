@@ -1,3 +1,5 @@
+import type { Settings } from "./settings.ts";
+
 export type Season = "summer" | "winter";
 export type Half = "AM" | "PM";
 export type BookingStatus = "hold" | "confirmed" | "cancelled";
@@ -78,6 +80,7 @@ export interface WeekState {
 }
 
 export interface Data {
+  settings: Settings;
   weeks: Record<string, WeekState>;
   guides: Guide[];
   houses: House[];

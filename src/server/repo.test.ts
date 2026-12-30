@@ -16,7 +16,7 @@ const base = (over: Partial<NewBooking>): NewBooking => ({
 
 before(async () => {
   await db.exec("create role authenticated; create role anon;");
-  for (const f of ["0001_init.sql", "0002_access.sql"]) {
+  for (const f of ["0001_init.sql", "0002_access.sql", "0003_settings.sql"]) {
     await db.exec(readFileSync(new URL(`../../supabase/migrations/${f}`, import.meta.url), "utf8"));
   }
   for (const [i, name] of ["Dan", "Dustin", "Matt"].entries()) {
@@ -143,4 +143,33 @@ test("public booking: open times, server-side checks, and no double booking", as
   // Two guides the rules can assign, two morning trips booked: the morning is now full online.
   assert.deepEqual(await openStarts(db, q), ["13:00", "14:00", "15:00"]);
   await db.query("update guides set requestable_online = true, auto_assign = true where name = 'Dan'");
+});
+
+test("settings: Shelley's season dates, start times and rates drive the public page; junk is ignored and bots are slowed", async () => {
+  const { openStarts, publicBook, publicOptions, tooMany } = await import("./public.ts");
+  const { loadSettings, saveSettings } = await import("./state.ts");
+  const { seasonOn, DEFAULT_SETTINGS } = await import("../lib/settings.ts");
+  assert.deepEqual(await loadSettings(db), DEFAULT_SETTINGS);
+  await saveSettings(db, { ...DEFAULT_SETTINGS, startTimes: ["06:30", "bad", "13:30"], summerRates: { 4: 500 }, iceStart: "12-15", iceEnd: "03-10", maxPerBoat: 99 });
+  const s = await loadSettings(db);
+  assert.deepEqual(s.startTimes, ["06:30", "13:30"]);
+  assert.deepEqual(s.summerRates, { 4: 500 });
+  assert.equal(s.maxPerBoat, 4, "an out-of-range value falls back to the default");
+  assert.equal(seasonOn("2027-12-10", s), "summer");
+  assert.equal(seasonOn("2028-01-05", s), "winter");
+  assert.deepEqual((await publicOptions(db)).settings.startTimes, ["06:30", "13:30"]);
+
+  const day = (await db.query<{ d: string }>("select to_char(make_date(extract(year from now())::int + 1, 8, 3), 'YYYY-MM-DD') as d")).rows[0].d;
+  const q = { date: day, adults: 2, children: 0, guideId: "", houseId: "" };
+  assert.deepEqual(await openStarts(db, q), ["06:30", "13:30"]);
+  const req = { ...q, start: "06:30", hours: 3, childAges: "", lake: "", contact: { name: "Rate Check", phone: "218-555-0444", email: "", stayingAt: "", species: "", referral: "", notes: "" } };
+  assert.equal((await publicBook(db, req)).ok, false, "3 hours is no longer offered");
+  assert.equal((await publicBook(db, { ...req, hours: 4, website: "http://spam.example" })).ok, true, "a bot is told it worked");
+  assert.equal((await db.query("select 1 from customers where name = 'Rate Check'")).rows.length, 0, "but nothing was saved");
+  assert.equal((await publicBook(db, { ...req, hours: 4 }, "addr1")).ok, true);
+
+  for (let i = 0; i < 4; i++) assert.equal(await tooMany(db, "addr1"), null);
+  assert.match((await tooMany(db, "addr1")) ?? "", /busy/);
+  assert.equal(await tooMany(db, "addr2"), null, "another address is unaffected");
+  await db.query("delete from settings");
 });

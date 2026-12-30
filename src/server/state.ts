@@ -4,12 +4,32 @@
  * to change when the storage moved to the database.
  */
 import type { Blockout, Booking, Data, Guide, Half, House } from "../lib/types.ts";
+import { cleanSettings, DEFAULT_SETTINGS, type Settings } from "../lib/settings.ts";
 import { withTx, upsertCustomer, TZ, type Db } from "./repo.ts";
 
 const GUIDES_CHOICE = "Guide's choice";
 const isUuid = (s: string | null | undefined): s is string => typeof s === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 
+/** Shelley's settings, or the defaults until she saves her own. A missing table (migration not yet run) also means defaults. */
+export async function loadSettings(db: Db): Promise<Settings> {
+  try {
+    const r = await db.query<{ value: unknown }>("select value from settings where key = 'main'");
+    return r.rows[0] ? cleanSettings(r.rows[0].value) : DEFAULT_SETTINGS;
+  } catch (e) {
+    if (/relation .*settings.* does not exist/i.test(String((e as Error).message))) return DEFAULT_SETTINGS;
+    throw e;
+  }
+}
+
+export async function saveSettings(db: Db, settings: unknown): Promise<void> {
+  await db.query(
+    "insert into settings (key, value) values ('main', $1::jsonb) on conflict (key) do update set value = excluded.value, updated_at = now()",
+    [JSON.stringify(cleanSettings(settings))],
+  );
+}
+
 export async function loadState(db: Db): Promise<Data> {
+  const settings = await loadSettings(db);
   const guides = await db.query<Guide>('select id, name, active, requestable_online as requestable, auto_assign as "autoAssign" from guides order by rank');
   const houses = await db.query<House>(
     "select h.id, h.name, h.kind, h.capacity, coalesce(l.name, '') as lake, coalesce(h.location, '') as location, h.active from houses h left join lakes l on l.id = h.lake_id order by h.name",
@@ -38,6 +58,7 @@ export async function loadState(db: Db): Promise<Data> {
      order by lower(b.during), b.created_at`,
   );
   return {
+    settings,
     guides: guides.rows,
     houses: houses.rows,
     lakes: [GUIDES_CHOICE, ...lakes.rows.map((l) => l.name)],
