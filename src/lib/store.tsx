@@ -137,7 +137,7 @@ function RemoteProvider({ children }: { children: React.ReactNode }) {
     if (window.location.pathname.startsWith("/login")) return;
     fetch("/api/state")
       .then(async (r) => {
-        const body = await r.json();
+        const body = await r.json().catch(() => ({ error: `The server answered with an error (${r.status}) and no details.` }));
         if (r.status === 401) return toSignIn();
         if (!r.ok) throw new Error(body.error ?? "The schedule could not be loaded.");
         setData(body as Data);
@@ -149,7 +149,7 @@ function RemoteProvider({ children }: { children: React.ReactNode }) {
   const call = useCallback(async (action: string, ...args: unknown[]): Promise<unknown> => {
     try {
       const r = await fetch("/api/rpc", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, args }) });
-      const body = await r.json();
+      const body = await r.json().catch(() => ({ error: `The server answered with an error (${r.status}) and no details.` }));
       if (r.status === 401) {
         toSignIn();
         return null;

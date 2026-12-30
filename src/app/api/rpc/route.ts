@@ -1,16 +1,17 @@
 import { resetLocal, usingRealDatabase, withDb } from "@/server/db";
+import { failure } from "@/server/errors";
 import { refusal } from "@/server/guard";
-import { BookingConflict, lockWeek, runRules, sendWeek } from "@/server/repo";
+import { lockWeek, runRules, sendWeek } from "@/server/repo";
 import { loadState, removeBooking, reopenWeek, saveBookings, setGuides, setHouses, toggleBlockout } from "@/server/state";
 
 export const dynamic = "force-dynamic";
 
 /** One endpoint for every admin change. Each call answers with the fresh state. */
 export async function POST(req: Request) {
-  const no = await refusal();
-  if (no) return no;
-  const { action, args } = (await req.json()) as { action: string; args: never[] };
   try {
+    const no = await refusal();
+    if (no) return no;
+    const { action, args } = (await req.json()) as { action: string; args: never[] };
     let result: unknown = null;
     if (action === "reset") {
       if (usingRealDatabase()) return Response.json({ error: "Reset is only for the sample database." }, { status: 400 });
@@ -33,8 +34,6 @@ export async function POST(req: Request) {
     }
     return Response.json({ result, state: await withDb(loadState) });
   } catch (e) {
-    if (e instanceof BookingConflict) return Response.json({ error: e.message }, { status: 409 });
-    console.error(e);
-    return Response.json({ error: "That change could not be saved." }, { status: 500 });
+    return failure(e);
   }
 }
