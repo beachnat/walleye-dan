@@ -135,6 +135,8 @@ function RemoteProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // The sign-in page has no schedule to load. Loading it there would bounce straight back to sign-in, forever.
     if (window.location.pathname.startsWith("/login")) return;
+    // The customer booking page uses its own public endpoints and never loads the schedule.
+    if (window.location.pathname.startsWith("/book")) return;
     fetch("/api/state")
       .then(async (r) => {
         const body = await r.json().catch(() => ({ error: `The server answered with an error (${r.status}) and no details.` }));

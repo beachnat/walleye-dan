@@ -121,3 +121,26 @@ test("a guide Shelley fills herself is skipped by the rules run and by the open-
   assert.equal(await openPlaces(db, "2027-07-06", "AM"), 1);
   await db.query("update guides set auto_assign = true, requestable_online = true where name = 'Dan'");
 });
+
+test("public booking: open times, server-side checks, and no double booking", async () => {
+  const { openStarts, publicBook, publicOptions } = await import("./public.ts");
+  const day = (await db.query<{ d: string }>("select to_char((now() at time zone 'America/Chicago')::date + 40 + (case when extract(month from (now() at time zone 'America/Chicago')::date + 40) in (12,1,2,3) then 150 else 0 end), 'YYYY-MM-DD') as d")).rows[0].d;
+  const q = { date: day, adults: 2, children: 0, guideId: "", houseId: "" };
+  await db.query("update guides set requestable_online = false, auto_assign = false where name = 'Dan'");
+
+  const options = await publicOptions(db);
+  assert.deepEqual(options.guides.map((x) => x.name), ["Dustin", "Matt"], "Dan is not offered to customers");
+  assert.equal((await openStarts(db, q)).length, 6);
+  assert.deepEqual(await openStarts(db, { ...q, guideId: g.Dan }), [], "a guide who is not bookable online cannot be requested");
+  assert.deepEqual(await openStarts(db, { ...q, date: "2020-01-01" }), [], "past dates are closed");
+
+  const req = { ...q, start: "08:00", hours: 4, childAges: "", lake: "Guide's choice", contact: { name: "Web Customer", phone: "218-555-0900", email: "", stayingAt: "", species: "", referral: "", notes: "Fished with Dan before" } };
+  assert.deepEqual(await publicBook(db, { ...req, contact: { ...req.contact, phone: "" } }), { ok: false, error: "We need your name and a phone number to confirm the trip." });
+  assert.equal((await publicBook(db, { ...req, hours: 99 })).ok, false);
+  assert.deepEqual(await publicBook(db, { ...req, guideId: g.Dustin }), { ok: true, boats: 1, guideName: "Dustin", houseName: null });
+  assert.equal((await publicBook(db, { ...req, guideId: g.Dustin, contact: { ...req.contact, phone: "218-555-0901" } })).ok, false, "Dustin is taken that morning");
+  assert.deepEqual(await publicBook(db, { ...req, contact: { ...req.contact, phone: "218-555-0902" } }), { ok: true, boats: 1, guideName: null, houseName: null });
+  // Two guides the rules can assign, two morning trips booked: the morning is now full online.
+  assert.deepEqual(await openStarts(db, q), ["13:00", "14:00", "15:00"]);
+  await db.query("update guides set requestable_online = true, auto_assign = true where name = 'Dan'");
+});
