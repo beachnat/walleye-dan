@@ -116,6 +116,10 @@ function LocalProvider({ children }: { children: React.ReactNode }) {
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }
 
+function toSignIn(): void {
+  if (!window.location.pathname.startsWith("/login")) reloadTo("/login");
+}
+
 const EMPTY: Data = { weeks: {}, guides: [], houses: [], lakes: ["Guide's choice"], blockouts: [], bookings: [] };
 
 /**
@@ -129,10 +133,12 @@ function RemoteProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    // The sign-in page has no schedule to load. Loading it there would bounce straight back to sign-in, forever.
+    if (window.location.pathname.startsWith("/login")) return;
     fetch("/api/state")
       .then(async (r) => {
         const body = await r.json();
-        if (r.status === 401) return reloadTo("/login");
+        if (r.status === 401) return toSignIn();
         if (!r.ok) throw new Error(body.error ?? "The schedule could not be loaded.");
         setData(body as Data);
         setReady(true);
@@ -145,7 +151,7 @@ function RemoteProvider({ children }: { children: React.ReactNode }) {
       const r = await fetch("/api/rpc", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, args }) });
       const body = await r.json();
       if (r.status === 401) {
-        reloadTo("/login");
+        toSignIn();
         return null;
       }
       if (!r.ok) {
