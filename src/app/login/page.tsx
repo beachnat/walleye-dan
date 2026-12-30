@@ -14,9 +14,22 @@ export default function Login() {
     if (!signInConfigured()) return setError("Sign-in is not set up on this site yet.");
     setBusy(true);
     setError("");
-    const { error } = await supabaseBrowser().auth.signInWithPassword({ email: email.trim(), password });
+    let error: { message: string } | null = null;
+    try {
+      ({ error } = await supabaseBrowser().auth.signInWithPassword({ email: email.trim(), password }));
+    } catch (e) {
+      error = { message: e instanceof Error ? e.message : "could not reach the sign-in service" };
+    }
     setBusy(false);
-    if (error) return setError("That email and password did not match. Try again.");
+    if (error) {
+      // Say what actually went wrong; "wrong password" and "site misconfigured" need different fixes.
+      const reason = /invalid login credentials/i.test(error.message)
+        ? "That email and password did not match. Try again."
+        : /not confirmed/i.test(error.message)
+          ? "This login has not been confirmed yet. In Supabase, open Authentication, Users and confirm it."
+          : `Sign-in could not be completed: ${error.message}`;
+      return setError(reason);
+    }
     reloadTo("/admin");
   }
 
